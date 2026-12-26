@@ -1,43 +1,42 @@
-/* GetTicketless — interactions */
+/* GetTicketless — interactions (shared by every page, one language per page) */
 (() => {
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
-  const root = document.documentElement;
+  const LANG = document.documentElement.lang === "en" ? "en" : "fr";
+  const fr = LANG === "fr";
+  const CFG = window.GT_CONFIG || {};
+  const t = (a, b) => (fr ? a : b);
+  const validEmail = v => /^\S+@\S+\.\S+$/.test(v || "");
 
-  /* ---------- Language ---------- */
-  const titles = {
-    fr: "GetTicketless — Externalisation Support Client BPO Nearshore (SaaS & E-commerce)",
-    en: "GetTicketless — Dedicated Customer Support Teams & BPO (SaaS & E-commerce)",
-  };
-  const getLang = () => root.dataset.lang;
-  function setLang(lang) {
-    root.dataset.lang = lang;
-    root.lang = lang;
-    document.title = titles[lang];
-    $$("[data-set-lang]").forEach(b => b.classList.toggle("active", b.dataset.setLang === lang));
-    $$("[data-ph-" + lang + "]").forEach(el => (el.placeholder = el.dataset["ph" + lang[0].toUpperCase() + lang[1]]));
+  /* ---------- Language switch: remember the choice, keep the current section ---------- */
+  function rememberLang(lang) {
     try { localStorage.setItem("gt-lang", lang); } catch (e) {}
-    updateCalc();
-    renderTickets(true);
+    document.cookie = `gt-lang=${lang};path=/;max-age=31536000;SameSite=Lax`;
   }
-  $$("[data-set-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+  rememberLang(LANG);
+  $$("[data-set-lang]").forEach(a => a.addEventListener("click", () => {
+    rememberLang(a.dataset.setLang);
+    if (location.hash) a.href = a.getAttribute("href").split("#")[0] + location.hash;
+  }));
 
   /* ---------- Nav ---------- */
   const nav = $("#nav");
-  const onScroll = () => nav.classList.toggle("scrolled", scrollY > 20);
-  addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-  const links = $("#nav-links");
-  $("#burger").addEventListener("click", () => links.classList.toggle("open"));
-  $$("a", links).forEach(a => a.addEventListener("click", () => links.classList.remove("open")));
+  if (nav) {
+    const onScroll = () => nav.classList.toggle("scrolled", scrollY > 20);
+    addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    const links = $("#nav-links");
+    $("#burger").addEventListener("click", () => links.classList.toggle("open"));
+    $$("a", links).forEach(a => a.addEventListener("click", () => links.classList.remove("open")));
+  }
 
   /* ---------- Reveal + counters + bars ---------- */
   const animateCount = el => {
     const target = +el.dataset.count;
     const dur = 1600;
     const t0 = performance.now();
-    const tick = t => {
-      const p = Math.min((t - t0) / dur, 1);
+    const tick = now => {
+      const p = Math.min((now - t0) / dur, 1);
       el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
       if (p < 1) requestAnimationFrame(tick);
     };
@@ -52,7 +51,7 @@
       $$(".bar i", el).forEach(b => (b.style.width = b.dataset.w + "%"));
       io.unobserve(el);
     });
-  }, { threshold: 0.15 });
+  }, { threshold: 0.1 });
   $$(".reveal").forEach(el => io.observe(el));
 
   /* ---------- Service card glow follows cursor ---------- */
@@ -64,7 +63,7 @@
     });
   });
 
-  /* ---------- Live ticket feed (hero cockpit) ---------- */
+  /* ---------- Live ticket feed (hero cockpit, demo data) ---------- */
   const feed = {
     fr: [
       ["Camille R.", "Où en est ma commande #48213 ?", "Gorgias", "Amine K.", "il y a 1m", "solved", "✓ Résolu · 1m40"],
@@ -89,92 +88,188 @@
   };
   const colors = ["#111827", "#1E40AF", "#047857", "#374151", "#6D28D9", "#0369A1"];
   const ticketsEl = $("#tickets");
-  let tIdx = 0;
-  function ticketHTML([name, msg, channel, agent, time, cls, label], i) {
-    const initials = name.split(" ").map(w => w[0]).join("");
-    const chLower = channel.toLowerCase();
-    const isFr = getLang() === "fr";
-    return `<div class="ticket">
-      <div class="avatar" style="background:${colors[i % colors.length]}">${initials}</div>
+  if (ticketsEl) {
+    const list = feed[LANG];
+    let tIdx = 0;
+    const ticketHTML = ([name, msg, channel, agent, time, cls, label], i) => `<div class="ticket">
+      <div class="avatar" style="background:${colors[i % colors.length]}">${name.split(" ").map(w => w[0]).join("")}</div>
       <div class="ticket-body">
         <div class="ticket-meta">
           <span class="ticket-name">${name}</span>
           <span class="ticket-dot">·</span>
-          <span class="ticket-channel ${chLower}">${channel}</span>
+          <span class="ticket-channel ${channel.toLowerCase()}">${channel}</span>
           <span class="ticket-dot">·</span>
           <span class="ticket-time">${time}</span>
         </div>
         <div class="ticket-msg">${msg}</div>
         <div class="ticket-agent">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <span>${isFr ? 'Agent dédié' : 'Dedicated agent'} : <strong>${agent}</strong></span>
+          <span>${t("Agent dédié", "Dedicated agent")} : <strong>${agent}</strong></span>
         </div>
       </div>
       <span class="tag ${cls}">${label}</span>
     </div>`;
+    for (let i = 0; i < 4; i++) ticketsEl.insertAdjacentHTML("beforeend", ticketHTML(list[i], i));
+    let solved = 1284;
+    setInterval(() => {
+      tIdx = (tIdx + 1) % list.length;
+      ticketsEl.insertAdjacentHTML("afterbegin", ticketHTML(list[tIdx], tIdx));
+      while (ticketsEl.children.length > 5) ticketsEl.lastElementChild.remove();
+      solved += Math.floor(Math.random() * 3) + 1;
+      const solvedEl = $("#kpi-solved");
+      if (solvedEl) solvedEl.textContent = solved.toLocaleString("en-US");
+    }, 2800);
   }
-  function renderTickets(reset) {
-    if (!ticketsEl) return;
-    const list = feed[getLang()];
-    if (reset) {
-      ticketsEl.innerHTML = "";
-      for (let i = 0; i < 4; i++) ticketsEl.insertAdjacentHTML("beforeend", ticketHTML(list[(tIdx + i) % list.length], tIdx + i));
-      return;
-    }
-    tIdx = (tIdx + 1) % list.length;
-    ticketsEl.insertAdjacentHTML("afterbegin", ticketHTML(list[tIdx], tIdx));
-    while (ticketsEl.children.length > 5) ticketsEl.lastElementChild.remove();
-  }
-  let solved = 1284;
-  setInterval(() => {
-    renderTickets(false);
-    solved += Math.floor(Math.random() * 3) + 1;
-    const solvedEl = $("#kpi-solved");
-    if (solvedEl) solvedEl.textContent = solved.toLocaleString("en-US");
-  }, 2800);
 
   /* ---------- World clocks ---------- */
-  function updateClocks() {
-    $$("[data-tz]").forEach(el => {
+  if ($("[data-tz]")) {
+    const updateClocks = () => $$("[data-tz]").forEach(el => {
       el.textContent = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: el.dataset.tz }).format(new Date());
     });
+    updateClocks();
+    setInterval(updateClocks, 30000);
   }
-  updateClocks();
-  setInterval(updateClocks, 30000);
 
-  /* ---------- Savings calculator ---------- */
-  const IN_HOUSE = 3800;
-  const range = $("#agents-range");
-  let mult = 1, base = 1290;
-  const fmt = n => new Intl.NumberFormat(getLang() === "fr" ? "fr-FR" : "en-US", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
-  function volumeDiscount(n) { return n >= 20 ? 0.9 : n >= 10 ? 0.95 : 1; }
-  function updateCalc() {
-    if (!range) return;
-    const n = +range.value;
-    $("#agents-val").textContent = n;
-    const inhouse = n * IN_HOUSE * mult * 12;
-    const gt = n * base * mult * volumeDiscount(n) * 12;
-    const save = inhouse - gt;
-    const per = getLang() === "fr" ? " /an" : " /yr";
-    $("#inhouse-cost").textContent = fmt(inhouse) + per;
-    $("#gt-cost").textContent = fmt(gt) + per;
-    $("#savings").textContent = fmt(save);
-    const pct = Math.round((save / inhouse) * 100);
-    $("#savings-pct").textContent = getLang() === "fr"
-      ? `Soit ${pct} % d'économie${n >= 10 ? " (remise volume incluse)" : ""}.`
-      : `That's ${pct}% saved${n >= 10 ? " (volume discount included)" : ""}.`;
-    const pctFill = ((n - 1) / 49) * 100;
-    range.style.background = `linear-gradient(90deg, #111827 ${pctFill}%, #E5E7EB ${pctFill}%)`;
+  /* ---------- Lead delivery: POST to the configured endpoint, else e-mail fallback ---------- */
+  async function sendLead(payload, mail) {
+    if (CFG.leadEndpoint) {
+      const res = await fetch(CFG.leadEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, locale: LANG, page: location.pathname }),
+      });
+      if (!res.ok) throw new Error("Lead endpoint answered " + res.status);
+      return "sent";
+    }
+    location.href = `mailto:${mail.to}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
+    return "mailto";
   }
-  range && range.addEventListener("input", updateCalc);
-  const segs = (id, cb) => $$("#" + id + " button").forEach(b => b.addEventListener("click", () => {
-    $$("#" + id + " button").forEach(x => x.classList.remove("active"));
-    b.classList.add("active");
-    cb(b);
-    updateCalc();
-  }));
-  segs("coverage-seg", b => (mult = +b.dataset.mult));
-  segs("channel-seg", b => (base = +b.dataset.base));
+  const setMsg = (el, ok, text) => { el.style.color = ok ? "var(--success)" : "var(--danger)"; el.textContent = text; };
+  const sentText = how => how === "sent"
+    ? t("Merci ! Votre demande est bien reçue. Réponse sous 24 h ouvrées.", "Thank you! We've received your request and will reply within one business day.")
+    : t("Votre messagerie s'ouvre avec le message prérempli : il ne reste qu'à l'envoyer.", "Your e-mail app is opening with the message pre-filled — just hit send.");
+  const failText = () => t(`L'envoi a échoué. Écrivez-nous directement à ${CFG.contactEmail}.`, `Sending failed. Please e-mail us directly at ${CFG.contactEmail}.`);
+
+  /* ---------- ROI simulator ---------- */
+  const sim = $("#sim");
+  let lastSim = null;
+  if (sim && window.GTRoi) {
+    const STOPS = [500, 1000, 1500, 2000, 3000, 4000, 5000, 7500, 10000, 15000, 20000, 30000, 40000, 50000];
+    const nf = new Intl.NumberFormat(fr ? "fr-FR" : "en-US");
+    const eur = n => new Intl.NumberFormat(fr ? "fr-FR" : "en-US", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
+    const perMonth = t(" /mois", " /mo");
+    const tickets = $("#sim-tickets"), aht = $("#sim-aht"), ai = $("#sim-ai");
+    const active = id => $(`#${id} button.active`).dataset.value;
+    const fill = r => {
+      const p = ((r.value - r.min) / (r.max - r.min)) * 100;
+      r.style.background = `linear-gradient(90deg, #111827 ${p}%, #E5E7EB ${p}%)`;
+    };
+
+    const readInput = () => ({
+      locale: LANG,
+      monthlyTickets: STOPS[+tickets.value],
+      channels: $$("#sim-channels button.active").map(b => b.dataset.channel),
+      coverage: active("sim-coverage"),
+      clientRegion: active("sim-region"),
+      avgHandlingMinutes: +aht.value,
+      aiDeflectionPct: +ai.value,
+    });
+
+    function update() {
+      const input = readInput();
+      const out = window.GTRoi.calculateRoi(input);
+      lastSim = { input, output: out };
+      const atMax = +tickets.value === STOPS.length - 1;
+      $("#sim-tickets-val").textContent = nf.format(input.monthlyTickets) + (atMax ? " +" : "");
+      $("#sim-aht-val").textContent = input.avgHandlingMinutes + " min";
+      $("#sim-ai-val").textContent = input.aiDeflectionPct + (fr ? " %" : "%");
+      $("#sim-annual").textContent = eur(out.annualSavingsEur);
+      $("#sim-pct").textContent = t(
+        `soit ${out.savingsPercentage} % de moins qu'une équipe interne`,
+        `${out.savingsPercentage}% less than an in-house team`
+      );
+      $("#sim-fte").textContent = nf.format(out.requiredFte);
+      $("#sim-weeks").textContent = out.estimatedLaunchWeeks + t(" semaines", " weeks");
+      $("#sim-net").textContent = nf.format(out.netMonthlyTickets) + perMonth;
+      $("#sim-inhouse").textContent = eur(out.inHouseMonthlyCostEur) + perMonth;
+      $("#sim-gt").textContent = eur(out.ticketlessMonthlyCostEur) + perMonth;
+      $("#sim-monthly").textContent = eur(out.monthlySavingsEur) + perMonth;
+      [tickets, aht, ai].forEach(fill);
+    }
+
+    [tickets, aht, ai].forEach(r => r.addEventListener("input", update));
+    ["sim-coverage", "sim-region"].forEach(id => $$(`#${id} button`).forEach(b => b.addEventListener("click", () => {
+      $$(`#${id} button`).forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      update();
+    })));
+    $$("#sim-channels button").forEach(b => b.addEventListener("click", () => {
+      // At least one channel must stay active
+      if (b.classList.contains("active") && $$("#sim-channels button.active").length === 1) return;
+      b.classList.toggle("active");
+      b.setAttribute("aria-pressed", b.classList.contains("active"));
+      update();
+    }));
+    update();
+
+    const channelNames = { email: "E-mail", chat: "Chat", voice: t("Voix", "Voice"), social: t("Réseaux sociaux", "Social media") };
+    const coverageNames = { business_5_7: t("5j/7 heures ouvrées", "5 days, business hours"), extended_7_7: t("7j/7 étendu", "7 days, extended"), "24_7": "24/7" };
+    const regionNames = { FR: "France", UK: t("Royaume-Uni", "United Kingdom"), EU_OTHER: t("Benelux / Suisse / UE", "Benelux / Switzerland / EU"), US_CA: t("Amérique du Nord", "North America") };
+    const summary = ({ input: i, output: o }) => [
+      t("— Ma simulation —", "— My simulation —"),
+      `${t("Tickets par mois", "Tickets per month")}: ${nf.format(i.monthlyTickets)}`,
+      `${t("Canaux", "Channels")}: ${i.channels.map(c => channelNames[c]).join(", ")}`,
+      `${t("Couverture", "Coverage")}: ${coverageNames[i.coverage]}`,
+      `${t("Zone", "Region")}: ${regionNames[i.clientRegion]}`,
+      `${t("Temps moyen de traitement", "Average handling time")}: ${i.avgHandlingMinutes} min`,
+      `${t("Déflexion IA", "AI deflection")}: ${i.aiDeflectionPct} %`,
+      "",
+      `${t("Agents (ETP) requis", "Agents (FTE) required")}: ${nf.format(o.requiredFte)}`,
+      `${t("Coût interne chargé", "In-house fully loaded cost")}: ${eur(o.inHouseMonthlyCostEur)}${perMonth}`,
+      `${t("Forfait GetTicketless", "GetTicketless plan")}: ${eur(o.ticketlessMonthlyCostEur)}${perMonth}`,
+      `${t("Économie annuelle estimée", "Estimated annual savings")}: ${eur(o.annualSavingsEur)} (${o.savingsPercentage} %)`,
+      `${t("Délai de déploiement estimé", "Estimated deployment lead time")}: ${o.estimatedLaunchWeeks} ${t("semaines", "weeks")}`,
+    ].join("\n");
+
+    const simForm = $("#sim-form");
+    simForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(simForm));
+      const msg = $("#sim-msg");
+      if (!d.name.trim() || !validEmail(d.email)) {
+        return setMsg(msg, false, t("Merci d'indiquer votre nom et un e-mail valide.", "Please enter your name and a valid email."));
+      }
+      const btn = $("#sim-submit");
+      btn.disabled = true;
+      try {
+        const how = await sendLead(
+          { type: "roi_simulation", contact: d, input: lastSim.input, output: lastSim.output },
+          {
+            to: CFG.contactEmail,
+            subject: `${t("Simulation ROI", "ROI simulation")} — ${d.company || d.name}`,
+            body: `${t("Nom", "Name")}: ${d.name}\nEmail: ${d.email}\n${t("Entreprise", "Company")}: ${d.company}\nHelpdesk: ${d.helpdesk}\n\n${summary(lastSim)}`,
+          }
+        );
+        setMsg(msg, true, sentText(how));
+        if (CFG.bookingUrl) {
+          const u = new URL(CFG.bookingUrl);
+          u.searchParams.set("name", d.name);
+          u.searchParams.set("email", d.email);
+          const book = $("#sim-booking");
+          book.href = u.href;
+          book.hidden = false;
+        }
+      } catch (err) {
+        setMsg(msg, false, failText());
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    /* Carry the simulation into the contact form when the visitor scrolls on to it */
+    const fMsg = $("#f-msg");
+    if (fMsg) fMsg.addEventListener("focus", () => { if (!fMsg.value && lastSim) fMsg.value = summary(lastSim) + "\n\n"; }, { once: true });
+  }
 
   /* ---------- FAQ ---------- */
   $$(".faq-item").forEach(item => {
@@ -185,32 +280,134 @@
     });
   });
 
-  /* ---------- Contact form (opens email client) ---------- */
+  /* ---------- Contact form ---------- */
   const form = $("#contact-form");
-  form.addEventListener("submit", e => {
+  if (form) form.addEventListener("submit", async e => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(form));
     const msg = $("#form-msg");
-    const fr = getLang() === "fr";
-    if (!d.name || !/^\S+@\S+\.\S+$/.test(d.email)) {
-      msg.style.color = "var(--rose-500)";
-      msg.textContent = fr ? "Merci d'indiquer votre nom et un e-mail valide." : "Please enter your name and a valid email.";
-      return;
+    if (!d.name.trim() || !validEmail(d.email)) {
+      return setMsg(msg, false, t("Merci d'indiquer votre nom et un e-mail valide.", "Please enter your name and a valid email."));
     }
-    const subject = encodeURIComponent(`${fr ? "Demande de devis" : "Quote request"} — ${d.company || d.name}`);
-    const body = encodeURIComponent(
-      `${fr ? "Nom" : "Name"}: ${d.name}\nEmail: ${d.email}\n${fr ? "Entreprise" : "Company"}: ${d.company}\n${fr ? "Agents" : "Agents"}: ${d.agents}\n\n${d.message}`
-    );
-    location.href = `mailto:contact@getticketless.com?subject=${subject}&body=${body}`;
-    msg.style.color = "var(--emerald-600)";
-    msg.textContent = fr ? "Merci ! Votre client e-mail va s'ouvrir. Réponse sous 24h." : "Thanks! Your email client will open. We reply within 24h.";
-    form.reset();
+    try {
+      const how = await sendLead(
+        { type: "contact", contact: d },
+        {
+          to: CFG.contactEmail,
+          subject: `${t("Demande de devis", "Quote request")} — ${d.company || d.name}`,
+          body: `${t("Nom", "Name")}: ${d.name}\nEmail: ${d.email}\n${t("Entreprise", "Company")}: ${d.company}\nAgents: ${d.agents}\n\n${d.message}`,
+        }
+      );
+      setMsg(msg, true, sentText(how));
+      if (how === "sent") form.reset();
+    } catch (err) {
+      setMsg(msg, false, failText());
+    }
+  });
+
+  /* ---------- Careers: typing test + application ---------- */
+  const typing = $("#typing-test");
+  let typingResult = null;
+  if (typing) {
+    const DURATION = 60;
+    const target = $("#typing-target"), input = $("#typing-input"), timeEl = $("#typing-time");
+    const text = target.textContent.trim().replace(/\s+/g, " ");
+    target.innerHTML = [...text].map(ch => `<span>${ch === " " ? " " : ch}</span>`).join("");
+    const chars = $$("span", target);
+    let started = 0, timer = null, done = false;
+
+    const score = () => {
+      const typed = input.value;
+      let correct = 0;
+      chars.forEach((s, i) => {
+        const ok = typed[i] === text[i];
+        s.className = i >= typed.length ? "" : ok ? "ok" : "ko";
+        if (i < typed.length && ok) correct++;
+      });
+      if (typed.length < chars.length) chars[typed.length].className = "cur";
+      const minutes = Math.max((Date.now() - started) / 60000, 1 / 60);
+      return {
+        wpm: Math.round(correct / 5 / minutes),
+        accuracy: typed.length ? Math.round((correct / typed.length) * 100) : 100,
+      };
+    };
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearInterval(timer);
+      input.disabled = true;
+      typingResult = score();
+      $("#typing-wpm").textContent = typingResult.wpm;
+      $("#typing-acc").textContent = typingResult.accuracy + (fr ? " %" : "%");
+      const wpmField = $("#a-wpm");
+      if (wpmField) wpmField.value = `${typingResult.wpm} ${t("mots/min", "WPM")} · ${typingResult.accuracy} %`;
+    };
+    input.addEventListener("paste", e => e.preventDefault());
+    input.addEventListener("input", () => {
+      if (done) return;
+      if (!started) {
+        started = Date.now();
+        timer = setInterval(() => {
+          const left = DURATION - Math.floor((Date.now() - started) / 1000);
+          timeEl.textContent = Math.max(left, 0) + " s";
+          if (left <= 0) finish();
+        }, 250);
+      }
+      const s = score();
+      $("#typing-wpm").textContent = s.wpm;
+      $("#typing-acc").textContent = s.accuracy + (fr ? " %" : "%");
+      if (input.value.length >= text.length) finish();
+    });
+    $("#typing-reset").addEventListener("click", () => {
+      clearInterval(timer);
+      started = 0; done = false; typingResult = null;
+      input.disabled = false; input.value = "";
+      chars.forEach(s => (s.className = ""));
+      timeEl.textContent = DURATION + " s";
+      $("#typing-wpm").textContent = "—";
+      $("#typing-acc").textContent = "—";
+      input.focus();
+    });
+  }
+
+  const apply = $("#apply-form");
+  if (apply) apply.addEventListener("submit", async e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(apply));
+    const msg = $("#apply-msg");
+    if (!d.name.trim() || !validEmail(d.email)) {
+      return setMsg(msg, false, t("Merci d'indiquer votre nom et un e-mail valide.", "Please enter your name and a valid email."));
+    }
+    try {
+      const how = await sendLead(
+        { type: "candidate", contact: d, typing: typingResult },
+        {
+          to: CFG.careersEmail,
+          subject: `${t("Candidature — Agent support", "Application — Support agent")} — ${d.name}`,
+          body: [
+            `${t("Nom", "Name")}: ${d.name}`,
+            `Email: ${d.email}`,
+            `${t("Téléphone", "Phone")}: ${d.phone}`,
+            `${t("Français", "French")}: ${d.french}`,
+            `${t("Anglais", "English")}: ${d.english}`,
+            `${t("Test de frappe", "Typing test")}: ${d.wpm || t("non passé", "not taken")}`,
+            "",
+            d.message,
+            "",
+            t("Pièces à joindre à cet e-mail : CV (PDF) + enregistrement vocal de 60 secondes (présentation en français et en anglais).",
+              "Please attach to this e-mail: résumé (PDF) + a 60-second voice recording (introduction in French and English)."),
+          ].join("\n"),
+        }
+      );
+      setMsg(msg, true, how === "sent"
+        ? t("Merci ! Votre candidature est bien reçue.", "Thank you! We've received your application.")
+        : t("Votre messagerie s'ouvre : joignez votre CV et votre enregistrement vocal, puis envoyez.", "Your e-mail app is opening: attach your résumé and voice recording, then send."));
+    } catch (err) {
+      setMsg(msg, false, t(`L'envoi a échoué. Écrivez-nous à ${CFG.careersEmail}.`, `Sending failed. Please e-mail ${CFG.careersEmail}.`));
+    }
   });
 
   /* ---------- Init ---------- */
-  $("#year").textContent = new Date().getFullYear();
-  let saved = null;
-  try { saved = localStorage.getItem("gt-lang"); } catch (e) {}
-  const initial = saved || (navigator.language || "fr").startsWith("fr") ? (saved || "fr") : "en";
-  setLang(initial);
+  const year = $("#year");
+  if (year) year.textContent = new Date().getFullYear();
 })();

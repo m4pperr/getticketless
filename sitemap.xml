@@ -2,12 +2,57 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://getticketless.com/</loc>
-    <lastmod>2026-10-04</lastmod>
+    <loc>https://getticketless.com/fr/</loc>
+    <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://getticketless.com/" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://getticketless.com/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://getticketless.com/fr/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://getticketless.com/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://getticketless.com/" />
+  </url>
+  <url>
+    <loc>https://getticketless.com/en/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://getticketless.com/fr/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://getticketless.com/en/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://getticketless.com/" />
+  </url>
+  <url>
+    <loc>https://getticketless.com/fr/securite/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://getticketless.com/fr/securite/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://getticketless.com/en/security/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://getticketless.com/fr/securite/" />
+  </url>
+  <url>
+    <loc>https://getticketless.com/en/security/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://getticketless.com/fr/securite/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://getticketless.com/en/security/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://getticketless.com/fr/securite/" />
+  </url>
+  <url>
+    <loc>https://getticketless.com/fr/carrieres/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://getticketless.com/fr/carrieres/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://getticketless.com/en/careers/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://getticketless.com/fr/carrieres/" />
+  </url>
+  <url>
+    <loc>https://getticketless.com/en/careers/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://getticketless.com/fr/carrieres/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://getticketless.com/en/careers/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://getticketless.com/fr/carrieres/" />
   </url>
 </urlset>

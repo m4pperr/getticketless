@@ -1,0 +1,22 @@
+{
+  "redirects": [
+    { "source": "/", "has": [{ "type": "cookie", "key": "gt-lang", "value": "en" }], "destination": "/en/", "permanent": false },
+    { "source": "/", "has": [{ "type": "cookie", "key": "gt-lang", "value": "fr" }], "destination": "/fr/", "permanent": false },
+    { "source": "/", "has": [{ "type": "header", "key": "accept-language", "value": "fr.*" }], "destination": "/fr/", "permanent": false },
+    { "source": "/", "has": [{ "type": "header", "key": "accept-language" }], "destination": "/en/", "permanent": false },
+    { "source": "/", "destination": "/fr/", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" }
+      ]
+    }
+  ]
+}

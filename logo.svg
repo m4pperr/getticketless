@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="40%" stop-color="#EFF6FF"/><stop offset="100%" stop-color="#DBEAFE"/></linearGradient>
+    <linearGradient id="w1" x1="11" y1="18" x2="35" y2="9" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#2563EB"/><stop offset="65%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#38BDF8"/></linearGradient>
+    <linearGradient id="w2" x1="22" y1="23" x2="35" y2="9" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1E40AF"/><stop offset="100%" stop-color="#2563EB"/></linearGradient>
+    <linearGradient id="em" x1="11" y1="18" x2="19" y2="31" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#10B981"/><stop offset="100%" stop-color="#059669"/></linearGradient>
+    <linearGradient id="tl" x1="9" y1="27" x2="17" y2="31" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#7DD3FC"/><stop offset="100%" stop-color="#38BDF8"/></linearGradient>
+  </defs>
+  <rect width="44" height="44" rx="12" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="42.5" height="42.5" rx="11.25" stroke="#BFDBFE" stroke-width="1.2"/>
+  <path d="M11 18L35 9L22 23L11 18Z" fill="url(#w1)"/>
+  <path d="M22 23L35 9L31 27L22 23Z" fill="url(#w2)"/>
+  <path d="M11 18L22 23L17 31L11 18Z" fill="url(#em)"/>
+  <path d="M11 18L17 31L9 27L11 18Z" fill="url(#tl)"/>
+  <circle cx="36" cy="8.2" r="2" fill="#10B981"/>
+</svg>

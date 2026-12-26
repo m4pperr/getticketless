@@ -1,0 +1,7 @@
+src/
+build.mjs
+*.pdf
+*.doc
+*.docx
+gt-preview.html
+logo-preview.html

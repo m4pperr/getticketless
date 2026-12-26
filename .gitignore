@@ -1,0 +1,4 @@
+# Internal business documents — never publish
+*.pdf
+*.doc
+*.docx
